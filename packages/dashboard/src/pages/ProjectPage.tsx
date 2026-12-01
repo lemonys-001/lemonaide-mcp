@@ -25,9 +25,8 @@ import {
 
 type Tab = "files" | "builds" | "deployments" | "settings";
 
-export function ProjectPage({ projectRef, onBack }: { projectRef: string; onBack: () => void }) {
+export function ProjectPage({ projectRef, owner, onBack }: { projectRef: string; owner: string; onBack: () => void }) {
   const [project, setProject] = useState<Project | null>(null);
-  const [owner, setOwner] = useState("me");
   const [tab, setTab] = useState<Tab>("files");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -42,10 +41,6 @@ export function ProjectPage({ projectRef, onBack }: { projectRef: string; onBack
       setLoading(false);
     }
   }, [projectRef]);
-
-  useEffect(() => {
-    api.me().then((m) => setOwner(m.username)).catch(() => {});
-  }, []);
 
   useEffect(() => {
     void refresh();
@@ -76,22 +71,26 @@ export function ProjectPage({ projectRef, onBack }: { projectRef: string; onBack
             ← Projects
           </button>
           <h1>
-            {project.name} <Badge tone={buildTone(project.status)}>{project.status}</Badge>
+            {project.name}{" "}
+            {project.status !== "active" && <Badge tone={buildTone(project.status)}>{project.status}</Badge>}
           </h1>
-          <p className="muted row gap" style={{ flexWrap: "wrap" }}>
+          <div className="project-route">
             <span className="route-plate">
               /{owner}/<strong>{project.slug}</strong>
             </span>
-            <span>{project.framework}</span>
+            <span className="muted small">{project.framework}</span>
             {project.liveUrl && (
-              <>
-                <span>·</span>
-                <a href={project.liveUrl} target="_blank" rel="noreferrer" className="link">
-                  {project.liveUrl.replace(/^https?:\/\//, "")} ↗
-                </a>
-              </>
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="live-link"
+                title={project.liveUrl}
+              >
+                Open live
+              </a>
             )}
-          </p>
+          </div>
         </div>
       </header>
 
@@ -211,7 +210,7 @@ function FilesTab({ project, onError }: { project: Project; onError: (msg: strin
           </Button>
         </div>
         <div className="row gap new-file">
-          <Input value={newPath} onChange={setNewPath} placeholder="src/page.html" />
+          <Input value={newPath} onChange={setNewPath} placeholder="path/to/file.html" />
           <Button small onClick={addFile} disabled={!newPath.trim()}>
             Add
           </Button>
@@ -261,7 +260,7 @@ function FilesTab({ project, onError }: { project: Project; onError: (msg: strin
 
       <div className="panel editor-panel">
         <div className="panel-head">
-          <strong className="mono">{selected ?? "No file open"}</strong>
+          <strong className="mono">{selected ?? "Editor"}</strong>
           <div className="row gap">
             {dirty && <Badge tone="warn">unsaved</Badge>}
             <Button small onClick={save} disabled={!selected || !dirty || saving}>
@@ -281,7 +280,7 @@ function FilesTab({ project, onError }: { project: Project; onError: (msg: strin
             disabled={saving}
           />
         ) : (
-          <EmptyState title="Select a file" body="Or add one on the left. Cmd/Ctrl+S saves." />
+          <EmptyState title="No file open" body="Pick a file on the left, or add one. Cmd/Ctrl+S saves." />
         )}
       </div>
     </div>
@@ -491,7 +490,7 @@ function DeploymentsTab({
     <div className="stack">
       {live ? (
         <Notice tone="ok">
-          Live at <a href={live.liveUrl} target="_blank" rel="noreferrer" className="link">{live.liveUrl}</a> ·{" "}
+          Live at <a href={live.liveUrl} target="_blank" rel="noreferrer" className="link">{live.liveUrl}</a>{" "}
           deployment #{live.deploymentNumber}
         </Notice>
       ) : (

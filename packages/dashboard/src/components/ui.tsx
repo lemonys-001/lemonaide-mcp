@@ -30,7 +30,11 @@ export function Field(props: {
       <span className="field-label">{props.label}</span>
       {props.children}
       {props.hint && !props.error && <span className="field-hint">{props.hint}</span>}
-      {props.error && <span className="field-error">{props.error}</span>}
+      {props.error && (
+        <span className="field-error" role="alert">
+          {props.error}
+        </span>
+      )}
     </label>
   );
 }
@@ -43,14 +47,22 @@ export function Input(props: {
   autoFocus?: boolean;
   onEnter?: () => void;
   mono?: boolean;
+  name?: string;
+  autoComplete?: string;
+  disabled?: boolean;
+  invalid?: boolean;
 }) {
   return (
     <input
       className={`input${props.mono ? " mono" : ""}`}
       type={props.type ?? "text"}
+      name={props.name}
       value={props.value}
       placeholder={props.placeholder}
       autoFocus={props.autoFocus}
+      autoComplete={props.autoComplete}
+      disabled={props.disabled}
+      aria-invalid={props.invalid || undefined}
       onChange={(e) => props.onChange(e.target.value)}
       onKeyDown={(e) => {
         if (e.key === "Enter" && props.onEnter) props.onEnter();

@@ -87,27 +87,41 @@ export function LoginPage() {
         {info && <Notice tone="ok">{info}</Notice>}
         <ErrorBanner message={error} onDismiss={() => setError("")} />
 
-        <div className="stack">
-<Field label="Email">
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <Field label="Email">
             {/* deliberate-ignore placeholder-identity (standard login email placeholder) */}
-            <Input value={email} onChange={setEmail} placeholder="you@example.com" type="email" autoFocus />
+            <Input
+              value={email}
+              onChange={setEmail}
+              placeholder="you@example.com"
+              type="email"
+              name="email"
+              autoComplete="email"
+              autoFocus
+            />
           </Field>
           {mode === "signup" && (
             <Field label="Username" hint={usernameHint || "Public URL: your-platform.dev/username/app"}>
-              <div style={{ display: "flex", gap: 8 }}>
-                <Input
-                  value={username}
-                  onChange={(v) => {
-                    setUsername(v);
-                    if (usernameHint) setUsernameHint("");
-                  }}
-                  placeholder="myname"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  small
-                  onClick={async () => {
+              <Input
+                value={username}
+                onChange={(v) => {
+                  setUsername(v);
+                  if (usernameHint) setUsernameHint("");
+                }}
+                placeholder="myname"
+                name="username"
+                autoComplete="username"
+              />
+              <button
+                type="button"
+                className="linkish small"
+                onClick={async () => {
                     const slug = username.trim().toLowerCase();
                     if (!slug) {
                       setUsernameHint("Enter a username to check.");
@@ -117,40 +131,56 @@ export function LoginPage() {
                       const res = await api.usernameAvailable(slug);
                       setUsernameHint(
                         res.available
-                          ? "✓ Available"
+                          ? "Available"
                           : res.reason === "taken"
-                          ? "✗ Taken"
+                          ? "Taken — try another"
                           : res.reason === "reserved"
-                          ? "✗ Reserved"
-                          : "✗ Invalid",
+                          ? "Reserved — pick another"
+                          : "Invalid — a–z, 0–9 and hyphens only",
                       );
                     } catch {
                       setUsernameHint("Could not check availability");
                     }
                   }}
                 >
-                  Check
-                </Button>
-              </div>
+                  Check availability
+              </button>
             </Field>
           )}
           <Field label="Password" hint={mode === "signup" ? "At least 8 characters." : undefined}>
-            <div style={{ display: "flex", gap: 8 }}>
-              <Input value={password} onChange={setPassword} type={showPassword ? "text" : "password"} onEnter={submit} />
-              <Button type="button" variant="ghost" small onClick={() => setShowPassword((s) => !s)}>
+            <div className="input-wrap">
+              <Input
+                value={password}
+                onChange={setPassword}
+                type={showPassword ? "text" : "password"}
+                name="password"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+              />
+              <button
+                type="button"
+                className="input-action"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-pressed={showPassword}
+              >
                 {showPassword ? "Hide" : "Show"}
-              </Button>
+              </button>
             </div>
           </Field>
           {mode === "signup" && (
-            <Field label="Retype Password">
-              <Input value={password2} onChange={setPassword2} type={showPassword ? "text" : "password"} onEnter={submit} />
+            <Field label="Retype password">
+              <Input
+                value={password2}
+                onChange={setPassword2}
+                type={showPassword ? "text" : "password"}
+                name="password-confirm"
+                autoComplete="new-password"
+              />
             </Field>
           )}
-          <Button onClick={submit} disabled={busy} type="button">
+          <Button disabled={busy} type="submit">
             {busy ? "Working…" : mode === "login" ? "Sign in" : "Create account"}
           </Button>
-        </div>
+        </form>
 
         <button
           className="linkish"

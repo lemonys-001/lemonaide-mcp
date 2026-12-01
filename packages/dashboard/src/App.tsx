@@ -95,7 +95,7 @@ export function App() {
 
   let page: ReactNode;
   if (section === "projects" && param) {
-    page = <ProjectPage projectRef={param} onBack={() => navigate(["projects"])} />;
+    page = <ProjectPage projectRef={param} owner={me?.username ?? "me"} onBack={() => navigate(["projects"])} />;
   } else if (section === "settings") {
     page = <SettingsPage me={me} onMeChanged={(m) => setMe(m)} onDeleted={() => { setMe(null); setAuth("signedOut"); navigate([""]); }} />;
   } else if (section === "docs") {
@@ -105,7 +105,7 @@ export function App() {
   } else if (section === "" || section === "home") {
     page = <HomePage onGetStarted={() => navigate(["login"])} />;
   } else {
-    page = <ProjectsPage onOpen={(slug) => navigate(["projects", slug])} />;
+    page = <ProjectsPage owner={me?.username ?? "me"} onOpen={(slug) => navigate(["projects", slug])} />;
   }
 
   return (
@@ -137,10 +137,6 @@ export function App() {
         )}
         {page}
       </main>
-
-      <footer className="foot">
-        <span className="muted small">LemonAIde · static apps via MCP</span>
-      </footer>
     </div>
   );
 }

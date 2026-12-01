@@ -10,9 +10,8 @@ const FRAMEWORKS = [
   { id: "static-site", label: "Static site", blurb: "Pre-built HTML/CSS/JS" },
 ];
 
-export function ProjectsPage({ onOpen }: { onOpen: (slug: string) => void }) {
+export function ProjectsPage({ owner, onOpen }: { owner: string; onOpen: (slug: string) => void }) {
   const [projects, setProjects] = useState<Project[] | null>(null);
-  const [owner, setOwner] = useState("me");
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -33,10 +32,6 @@ export function ProjectsPage({ onOpen }: { onOpen: (slug: string) => void }) {
   useEffect(() => {
     void load();
   }, [load]);
-
-  useEffect(() => {
-    api.me().then((m) => setOwner(m.username)).catch(() => {});
-  }, []);
 
   async function create() {
     if (!name.trim()) return;
@@ -70,7 +65,11 @@ export function ProjectsPage({ onOpen }: { onOpen: (slug: string) => void }) {
           <h1>Projects</h1>
           <p className="muted">Create, build, and publish apps from Claude or any MCP client.</p>
         </div>
-        <Button onClick={() => setCreating((v) => !v)}>{creating ? "Cancel" : "+ New project"}</Button>
+        {(list.length > 0 || creating) && (
+          <Button variant={creating ? "ghost" : "primary"} onClick={() => setCreating((v) => !v)}>
+            {creating ? "Cancel" : "+ New project"}
+          </Button>
+        )}
       </header>
 
       {projects !== null && list.length > 0 && (
@@ -83,7 +82,7 @@ export function ProjectsPage({ onOpen }: { onOpen: (slug: string) => void }) {
           </span>
           {lastActivity && (
             <span>
-              last activity <strong>{timeAgo(lastActivity)}</strong>
+              updated <strong>{timeAgo(lastActivity)}</strong>
             </span>
           )}
         </div>
@@ -111,7 +110,10 @@ export function ProjectsPage({ onOpen }: { onOpen: (slug: string) => void }) {
           <Field label="Import from GitHub repo" hint="Optional. Public repos work without connecting GitHub; private repos need your account connected.">
             <Input value={fromRepo} onChange={setFromRepo} mono placeholder="owner/repo" />
           </Field>
-          <div className="row end">
+          <div className="row end gap">
+            <Button variant="ghost" onClick={() => setCreating(false)} disabled={busy}>
+              Cancel
+            </Button>
             <Button onClick={create} disabled={busy || !name.trim()}>
               {busy ? "Creating…" : "Create project"}
             </Button>
@@ -125,7 +127,7 @@ export function ProjectsPage({ onOpen }: { onOpen: (slug: string) => void }) {
         <EmptyState
           title="No projects yet"
           body="Create one here, or ask your MCP client: “create a project called …”"
-          action={<Button onClick={() => setCreating(true)}>+ New project</Button>}
+          action={<Button onClick={() => setCreating(true)}>New project</Button>}
         />
       ) : (
         <div className="project-grid">
@@ -136,7 +138,7 @@ export function ProjectsPage({ onOpen }: { onOpen: (slug: string) => void }) {
                 <button className="project-open" onClick={() => onOpen(p.slug)}>
                   <div className="row between">
                     <strong>{p.name}</strong>
-                    <Badge tone={buildTone(p.status)}>{p.status}</Badge>
+                    {p.status !== "active" && <Badge tone={buildTone(p.status)}>{p.status}</Badge>}
                   </div>
                   <code className="route-plate">
                     /{owner}/<strong>{p.slug}</strong>
@@ -144,11 +146,10 @@ export function ProjectsPage({ onOpen }: { onOpen: (slug: string) => void }) {
                 </button>
                 <div className="row gap muted small project-meta">
                   <span>{p.framework}</span>
-                  <span>·</span>
                   <span>{timeAgo(p.updated_at)}</span>
                   {live && (
                     <a href={live} target="_blank" rel="noreferrer">
-                      View live ↗
+                      Open live
                     </a>
                   )}
                 </div>

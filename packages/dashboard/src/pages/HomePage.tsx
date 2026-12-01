@@ -25,6 +25,29 @@ export function HomePage({ onGetStarted }: { onGetStarted: () => void }) {
           </span>
           <p className="muted small">One URL per project. The agent does the rest.</p>
         </div>
+        <ol className="hero-steps">
+          <li>
+            <span className="step-num">1</span>
+            <div>
+              <strong>Install the MCP server</strong>
+              <p className="muted">Add one URL in Claude, OpenCode, or any MCP client.</p>
+            </div>
+          </li>
+          <li>
+            <span className="step-num">2</span>
+            <div>
+              <strong>Ask for an app</strong>
+              <p className="muted">“Build me a reading list with a dark theme.” Files, builds and deploys follow.</p>
+            </div>
+          </li>
+          <li>
+            <span className="step-num">3</span>
+            <div>
+              <strong>Open the live URL</strong>
+              <p className="muted">Publish from the dashboard, roll back any earlier build.</p>
+            </div>
+          </li>
+        </ol>
       </div>
       <AdBanner />
     </main>

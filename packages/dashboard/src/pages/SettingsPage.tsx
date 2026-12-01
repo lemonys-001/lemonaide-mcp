@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type McpConnection, type Me } from "../lib/api";
 import { supabase } from "../lib/supabase";
-import { Badge, Button, EmptyState, ErrorBanner, Input, Notice, Spinner, timeAgo } from "../components/ui";
+import { Badge, Button, EmptyState, ErrorBanner, Input, Spinner, timeAgo } from "../components/ui";
 
 export function SettingsPage({ me, onMeChanged, onDeleted }: { me: Me | null; onMeChanged: (me: Me) => void; onDeleted: () => void }) {
   const [connections, setConnections] = useState<McpConnection[] | null>(null);
@@ -76,8 +76,8 @@ export function SettingsPage({ me, onMeChanged, onDeleted }: { me: Me | null; on
           <h1>Settings</h1>
           <p className="muted">Account, connected MCP clients, and session controls.</p>
         </div>
-        <Button
-          variant="ghost"
+        <button
+          className="linkish small"
           onClick={async () => {
             await supabase().auth.signOut();
             window.location.hash = "#/";
@@ -85,7 +85,7 @@ export function SettingsPage({ me, onMeChanged, onDeleted }: { me: Me | null; on
           }}
         >
           Sign out
-        </Button>
+        </button>
       </header>
 
       <ErrorBanner message={error} onDismiss={() => setError("")} />
@@ -106,23 +106,21 @@ export function SettingsPage({ me, onMeChanged, onDeleted }: { me: Me | null; on
                   <Input
                     value={newUsername}
                     onChange={(v) => setNewUsername(v)}
-                    placeholder="new username"
+                    placeholder="new-username"
+                    name="username"
+                    autoComplete="username"
                   />
                   <Button variant="ghost" disabled={renaming || !newUsername.trim()} onClick={rename}>
                     {renaming ? "Saving…" : "Rename"}
                   </Button>
                 </div>
-                <Notice tone="warn">
-                  Changing this moves your published apps to /{newUsername.trim().toLowerCase() || "new-username"}/… — old links stop working.
-                </Notice>
+                <p className="muted small" style={{ margin: "8px 0 0", maxWidth: "46ch" }}>
+                  Renaming moves your published apps to /{newUsername.trim().toLowerCase() || "new-username"}/ and breaks old links.
+                </p>
               </div>
               <div>
                 <span className="muted small">Display name</span>
                 <div>{me.displayName ?? "—"}</div>
-              </div>
-              <div>
-                <span className="muted small">MCP connections</span>
-                <div>{me.mcpConnections}</div>
               </div>
             </div>
           ) : (
@@ -133,18 +131,19 @@ export function SettingsPage({ me, onMeChanged, onDeleted }: { me: Me | null; on
         <div className="card">
           <div className="panel-head">
             <strong>MCP connections</strong>
-            <Badge tone="muted">{connections ? connections.length : "…"}</Badge>
+            {connections !== null && connections.length > 0 && <Badge tone="muted">{connections.length}</Badge>}
           </div>
           <p className="muted small">
-            Clients you've approved (Claude, OpenCode, …). Revoking one cuts its token access immediately — new
-            authorization is required to reconnect.
+            Clients you've approved (Claude, OpenCode, …). Revoking one cuts its token access immediately; the client
+            must authorize again to reconnect.
           </p>
           {connections === null ? (
             <Spinner />
           ) : connections.length === 0 ? (
             <EmptyState
               title="No MCP clients connected"
-              body="Authorize one via the MCP URL your platform gives you (https://…/mcp)."
+              body="Add this server in your MCP client, then approve it here:"
+              action={<McpUrl />}
             />
           ) : (
             <ul className="conn-list">
@@ -152,16 +151,10 @@ export function SettingsPage({ me, onMeChanged, onDeleted }: { me: Me | null; on
                 <li key={c.grantId} className="conn-row">
                   <div>
                     <strong>{c.clientName ?? c.clientId}</strong>
-                    <div className="muted small row gap">
+                    <div className="muted small row gap" style={{ flexWrap: "wrap" }}>
                       <span>{c.scopes.join(" ")}</span>
-                      <span>·</span>
                       <span>authorized {timeAgo(c.createdAt)}</span>
-                      {c.lastUsedAt && (
-                        <>
-                          <span>·</span>
-                          <span>last used {timeAgo(c.lastUsedAt)}</span>
-                        </>
-                      )}
+                      {c.lastUsedAt && <span>last used {timeAgo(c.lastUsedAt)}</span>}
                     </div>
                   </div>
                   <Button small variant="danger" onClick={() => void revoke(c.grantId, c.clientName)}>
@@ -186,5 +179,30 @@ export function SettingsPage({ me, onMeChanged, onDeleted }: { me: Me | null; on
         </div>
       </div>
     </section>
+  );
+}
+
+function McpUrl() {
+  const url = `${window.location.origin}/mcp`;
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="row gap" style={{ flexWrap: "wrap" }}>
+      <code className="route-plate">{url}</code>
+      <Button
+        small
+        variant="ghost"
+        onClick={() => {
+          void navigator.clipboard
+            ?.writeText(url)
+            .then(() => {
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1600);
+            })
+            .catch(() => undefined);
+        }}
+      >
+        {copied ? "Copied" : "Copy"}
+      </Button>
+    </div>
   );
 }

@@ -44,19 +44,37 @@ export async function setUsername(db: SupabaseClient, userId: string, username: 
  * Return the profile, creating one if the auth-user trigger hasn't run
  * (or its username candidate was reserved). Used at MCP sign-in.
  */
+/** True when the profile still carries the signup trigger's opaque handle. */
+export function shouldReplacePlaceholder(current: string, candidate: string): boolean {
+  return /^user-[0-9a-f]{8}$/.test(current) && candidate.length >= 3 && candidate !== current;
+}
+
 export async function ensureProfile(
   db: SupabaseClient,
   userId: string,
   fallback: { username?: string; displayName?: string } = {},
 ): Promise<Profile> {
   const existing = await getProfile(db, userId);
-  if (existing) return existing;
-
   const base = (fallback.username ?? `user-${userId.replace(/-/g, "").slice(0, 8)}`)
     .toLowerCase()
     .replace(/[^a-z0-9-]/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40) || "user";
+  if (existing) {
+    // The signup trigger names profiles "user-<id>" when the auth metadata has
+    // no username; replace that opaque handle once a real one is known.
+    if (shouldReplacePlaceholder(existing.username, base)) {
+      const { data: renamed } = await db
+        .from("profiles")
+        .update({ username: base })
+        .eq("id", userId)
+        .select("*")
+        .single();
+      if (renamed) return renamed as Profile;
+    }
+    return existing;
+  }
+
   const username = base.length >= 2 ? base : `${base}-app`;
 
   const { data, error } = await db
