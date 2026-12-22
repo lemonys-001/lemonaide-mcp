@@ -44,8 +44,39 @@ export interface McpApiContext {
 
 export const MCP_SERVER_INFO = { name: "lemonaide-mcp", version: "1.0.0" } as const;
 
+const WRITE_TOOLS = new Set([
+  "create_project",
+  "update_project",
+  "archive_project",
+  "restore_project",
+  "delete_project",
+  "write_project_file",
+  "write_project_files",
+  "delete_project_file",
+  "build_project",
+  "deploy_project",
+  "rollback_deployment",
+  "unpublish_project",
+  "github_create_repo",
+  "github_sync_project",
+  "github_disconnect",
+  "revoke_mcp_connection",
+]);
+
+/** Per-tool OAuth policy for ChatGPT Apps SDK (`_meta.securitySchemes`). */
+export function toolSecuritySchemes(name: string): { securitySchemes: { type: "oauth2"; scopes: string[] }[] } {
+  return { securitySchemes: [{ type: "oauth2", scopes: WRITE_TOOLS.has(name) ? ["mcp:read", "mcp:write"] : ["mcp:read"] }] };
+}
+
+function applyToolPolicy(server: McpServer): McpServer {
+  const register = server.registerTool.bind(server) as (name: string, config: Record<string, unknown>, cb: unknown) => unknown;
+  (server as unknown as { registerTool: typeof register }).registerTool = (name, config, cb) =>
+    register(name, { ...config, _meta: { ...(config._meta as Record<string, unknown> | undefined), ...toolSecuritySchemes(name) } }, cb);
+  return server;
+}
+
 export function createLemonAIdeServer(env: Env, user: Omit<ToolContext["user"], "via">): McpServer {
-  const server = new McpServer(MCP_SERVER_INFO);
+  const server = applyToolPolicy(new McpServer(MCP_SERVER_INFO));
   const ctx = toolContext(env, user);
   registerMetaTools(server, ctx);
   registerProjectTools(server, ctx);

@@ -134,7 +134,10 @@ function discoveryAlias(request: Request, env: Env): Response | Promise<Response
       headers: { "content-type": "application/json", "cache-control": "public, max-age=300", allow: "GET, HEAD" },
     });
 
-  if (pathname === "/.well-known/oauth-protected-resource") {
+  if (
+    pathname === "/.well-known/oauth-protected-resource" ||
+    pathname === "/.well-known/oauth-protected-resource/mcp"
+  ) {
     return json({
       resource: new URL(env.MCP_PUBLIC_URL).toString(),
       authorization_servers: [origin],
